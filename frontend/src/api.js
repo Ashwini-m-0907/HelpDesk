@@ -7,6 +7,7 @@ export async function request(path, options = {}) {
     headers: {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      "X-Workspace-Id": localStorage.getItem("helpdesk_workspace") || "support",
       ...options.headers,
     },
   });

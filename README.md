@@ -8,6 +8,7 @@ A full-stack support ticket management application built with React, Vite, Expre
 - Register and sign in with email/password authentication.
 - Passwords are hashed with bcryptjs; sessions use signed JWTs.
 - View a personal dashboard with ticket statistics.
+- Switch between Support team and HR workspaces; tickets stay separate per workspace.
 - Create tickets with title, category, priority, and description.
 - Search and filter tickets by status.
 - Open a ticket to review its description, requester, assignment, and timestamps.
@@ -101,6 +102,7 @@ All routes are prefixed with `/api`.
 | DELETE | `/tickets/:id` | Admin | Delete a ticket |
 
 Authenticated requests use `Authorization: Bearer <token>`.
+Ticket requests accept `X-Workspace-Id: support` or `X-Workspace-Id: hr`; the header defaults to `support`.
 
 ## Data storage
 
@@ -110,6 +112,7 @@ Application data is stored in:
 - `backend/data/tickets.json`
 
 Both files start empty. Back up these files before resetting or replacing project data. JSON-file storage is suitable for a local demo, not concurrent production workloads.
+Tickets created before workspace support, or requests without a workspace header, belong to the Support team workspace.
 
 ## Tests
 

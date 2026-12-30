@@ -2,12 +2,24 @@ import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { authenticate, adminOnly } from "../middleware/auth.js";
 import { readStore, writeStore, withLock } from "../utils/store.js";
+import { requireJsonBody } from "../middleware/require-json-body.js";
 
 const router = Router();
 const STATUSES = ["Open", "In Progress", "Resolved", "Closed"];
 const PRIORITIES = ["Low", "Medium", "High"];
 const CATEGORIES = ["Technical issue", "Account access", "Hardware", "Software", "General"];
-router.use(authenticate);
+const WORKSPACE_IDS = new Set(["support", "hr"]);
+
+function selectWorkspace(req, res, next) {
+  const workspaceId = req.get("X-Workspace-Id") || "support";
+  if (!WORKSPACE_IDS.has(workspaceId)) {
+    return res.status(400).json({ message: "Choose a valid workspace." });
+  }
+  req.workspaceId = workspaceId;
+  return next();
+}
+
+router.use(authenticate, selectWorkspace);
 
 function canView(ticket, user) {
   return user.role === "admin" || ticket.createdBy === user.id;
@@ -16,7 +28,9 @@ function canView(ticket, user) {
 router.get("/", async (req, res, next) => {
   try {
     const tickets = await readStore("tickets.json");
-    const visible = tickets.filter(ticket => canView(ticket, req.user));
+    const visible = tickets.filter(ticket =>
+      canView(ticket, req.user) && (ticket.workspaceId || "support") === req.workspaceId
+    );
     const { status, priority, search } = req.query;
     const filtered = visible.filter(ticket => {
       if (status && status !== "All" && ticket.status !== status) return false;
@@ -31,7 +45,7 @@ router.get("/", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-router.post("/", async (req, res, next) => {
+router.post("/", requireJsonBody, async (req, res, next) => {
   try {
     await withLock(async () => {
     const { title, description, category, priority } = req.body;
@@ -47,6 +61,7 @@ router.post("/", async (req, res, next) => {
     const ticket = {
       id: randomUUID(), title: title.trim(), description: description.trim(),
       category: category || "General", priority: priority || "Medium", status: "Open",
+      workspaceId: req.workspaceId,
       createdBy: req.user.id, requester: req.user.name, assignedTo: "",
       createdAt: now, updatedAt: now,
     };
@@ -61,20 +76,24 @@ router.post("/", async (req, res, next) => {
 router.get("/:id", async (req, res, next) => {
   try {
     const tickets = await readStore("tickets.json");
-    const ticket = tickets.find(item => item.id === req.params.id);
+    const ticket = tickets.find(item =>
+      item.id === req.params.id && (item.workspaceId || "support") === req.workspaceId
+    );
     if (!ticket) return res.status(404).json({ message: "Ticket not found." });
     if (!canView(ticket, req.user)) return res.status(403).json({ message: "You cannot view this ticket." });
     return res.json(ticket);
   } catch (error) { return next(error); }
 });
 
-router.post("/:id/comments", async (req, res, next) => {
+router.post("/:id/comments", requireJsonBody, async (req, res, next) => {
   try {
     const text = typeof req.body.text === "string" ? req.body.text.trim() : "";
     if (!text || text.length > 500) return res.status(400).json({ message: "Comment must be between 1 and 500 characters." });
     await withLock(async () => {
       const tickets = await readStore("tickets.json");
-      const ticket = tickets.find(item => item.id === req.params.id);
+      const ticket = tickets.find(item =>
+        item.id === req.params.id && (item.workspaceId || "support") === req.workspaceId
+      );
       if (!ticket) return res.status(404).json({ message: "Ticket not found." });
       if (!canView(ticket, req.user)) return res.status(403).json({ message: "You cannot view this ticket." });
       const now = new Date().toISOString();
@@ -86,11 +105,13 @@ router.post("/:id/comments", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-router.patch("/:id", adminOnly, async (req, res, next) => {
+router.patch("/:id", adminOnly, requireJsonBody, async (req, res, next) => {
   try {
     await withLock(async () => {
     const tickets = await readStore("tickets.json");
-    const index = tickets.findIndex(ticket => ticket.id === req.params.id);
+    const index = tickets.findIndex(ticket =>
+      ticket.id === req.params.id && (ticket.workspaceId || "support") === req.workspaceId
+    );
     if (index < 0) return res.status(404).json({ message: "Ticket not found." });
     const { status, assignedTo, priority } = req.body;
     if (status !== undefined && !STATUSES.includes(status)) return res.status(400).json({ message: "Choose a valid ticket status." });
@@ -115,7 +136,9 @@ router.delete("/:id", adminOnly, async (req, res, next) => {
   try {
     await withLock(async () => {
     const tickets = await readStore("tickets.json");
-    const remaining = tickets.filter(ticket => ticket.id !== req.params.id);
+    const remaining = tickets.filter(ticket =>
+      ticket.id !== req.params.id || (ticket.workspaceId || "support") !== req.workspaceId
+    );
     if (remaining.length === tickets.length) return res.status(404).json({ message: "Ticket not found." });
     await writeStore("tickets.json", remaining);
     return res.status(204).end();

@@ -10,13 +10,30 @@ import { STATUSES, PRIORITIES, dateLabel, statusClass } from "./constants";
 import TicketDetails from "./components/TicketDetails";
 import Stat from "./components/Stat";
 
+const WORKSPACES = [
+  { id: "support", name: "Support team" },
+  { id: "hr", name: "HR" },
+];
+
+const initialWorkspace = () => {
+  const saved = localStorage.getItem("helpdesk_workspace");
+  return WORKSPACES.some(workspace => workspace.id === saved) ? saved : "support";
+};
+
 const initialUser = () => {
-  try { return JSON.parse(localStorage.getItem("helpdesk_user")); }
-  catch { return null; }
+  try {
+    const user = JSON.parse(localStorage.getItem("helpdesk_user"));
+    if (user && typeof user.id === "string" && typeof user.name === "string"
+      && typeof user.email === "string" && ["user", "admin"].includes(user.role)) return user;
+  } catch {}
+  return null;
 };
 export default function App() {
   const [user, setUser] = useState(initialUser);
   const [tickets, setTickets] = useState([]);
+  const [loadingTickets, setLoadingTickets] = useState(true);
+  const [workspaceId, setWorkspaceId] = useState(initialWorkspace);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [page, setPage] = useState("Overview");
   const [authMode, setAuthMode] = useState("login");
   const [auth, setAuth] = useState({ name: "", email: "", password: "" });
@@ -30,15 +47,22 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const activeWorkspace = WORKSPACES.find(workspace => workspace.id === workspaceId);
 
   async function loadTickets() {
-    const data = await request("/tickets");
-    setTickets(Array.isArray(data) ? data : []);
+    setLoadingTickets(true);
+    try {
+      const data = await request("/tickets");
+      if (!Array.isArray(data)) throw new Error("The ticket list could not be loaded.");
+      setTickets(data);
+    } finally {
+      setLoadingTickets(false);
+    }
   }
 
   useEffect(() => {
     if (user) loadTickets().catch(e => setError(e.message));
-  }, [user?.id]);
+  }, [user?.id, workspaceId]);
 
   useEffect(() => {
     const expire = () => { signOut(); setError("Session expired. Please sign in again."); };
@@ -50,6 +74,14 @@ export default function App() {
     localStorage.removeItem("helpdesk_token");
     localStorage.removeItem("helpdesk_user");
     setUser(null); setTickets([]); setSelectedTicket(null); setShowCreate(false); setShowProfile(false); setPage("Overview"); setNotice("");
+  }
+
+  function switchWorkspace(workspace) {
+    localStorage.setItem("helpdesk_workspace", workspace.id);
+    setWorkspaceId(workspace.id);
+    setWorkspaceOpen(false);
+    setSelectedTicket(null);
+    setNotice(`Switched to ${workspace.name}.`);
   }
 
   async function submitAuth(event) {
@@ -68,9 +100,10 @@ export default function App() {
   async function createTicket(event) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      await request("/tickets", { method: "POST", body: JSON.stringify(form) });
+      const created = await request("/tickets", { method: "POST", body: JSON.stringify(form) });
+      setTickets(current => [created, ...current]);
       setForm({ title: "", category: "Technical issue", priority: "Medium", description: "" });
-      setShowCreate(false); await loadTickets(); setNotice("Your ticket has been submitted.");
+      setShowCreate(false); setNotice("Your ticket has been submitted.");
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
@@ -110,7 +143,7 @@ export default function App() {
   }), [tickets]);
 
   const filtered = tickets.filter(ticket => {
-    const haystack = `${ticket.title} ${ticket.requester} ${ticket.category} ${ticket.id}`.toLowerCase();
+    const haystack = `${ticket.title} ${ticket.description || ""} ${ticket.requester} ${ticket.category} ${ticket.id}`.toLowerCase();
     return haystack.includes(search.toLowerCase()) && (filter === "All" || ticket.status === filter)
       && (priority === "All" || ticket.priority === priority);
   });
@@ -149,7 +182,36 @@ export default function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand"><span className="brand-mark"><Headphones size={21} /></span> helpdesk<span className="brand-dot">.</span></div>
-        <div className="workspace"><div className="workspace-icon">W</div><div><strong>Workspace</strong><small>Support team</small></div><ChevronDown size={15} /></div>
+        <div className="workspace-picker" onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setWorkspaceOpen(false);
+        }}>
+          <button
+            className="workspace"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={workspaceOpen}
+            onClick={() => setWorkspaceOpen(open => !open)}
+          >
+            <span className="workspace-icon">{activeWorkspace.name.slice(0, 1)}</span>
+            <span className="workspace-copy"><strong>Workspace</strong><small>{activeWorkspace.name}</small></span>
+            <ChevronDown size={15} />
+          </button>
+          {workspaceOpen && <div className="workspace-menu" role="menu" aria-label="Choose workspace">
+            {WORKSPACES.map(workspace => (
+              <button
+                key={workspace.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={workspace.id === workspaceId}
+                className={workspace.id === workspaceId ? "selected" : ""}
+                onClick={() => switchWorkspace(workspace)}
+              >
+                <span>{workspace.name}</span>
+                {workspace.id === workspaceId && <CheckCircle2 size={15} />}
+              </button>
+            ))}
+          </div>}
+        </div>
         <div className="nav-label">WORKSPACE</div>
         <nav aria-label="Main navigation">
           <button className={page === "Overview" ? "active" : ""} onClick={() => setPage("Overview")}><LayoutDashboard size={18} /> Overview</button>
@@ -158,17 +220,16 @@ export default function App() {
         <div className="nav-label second">PREFERENCES</div>
         <nav aria-label="Preferences"><button onClick={() => setNotice("Help is available from your support administrator.")}><CircleHelp size={18} /> Help &amp; support</button></nav>
         <div className="sidebar-bottom">
-          <div className="upgrade-card"><div className="upgrade-icon"><Activity size={17} /></div><strong>Keep work moving</strong><p>Stay on top of every request with your support workspace.</p></div>
           <div className="profile">
             <div className="profile-avatar">{user.name.slice(0, 1).toUpperCase()}</div>
             <button className="profile-info profile-open" onClick={() => setShowProfile(true)}><strong>{user.name}</strong><small>{user.role === "admin" ? "Administrator" : "Team member"}</small></button>
-            <button className="icon-button" title="Sign out" aria-label="Sign out" onClick={signOut}><LogOut size={17} /></button>
+            <button className="sign-out-button" type="button" onClick={signOut}><LogOut size={16} /><span>Sign out</span></button>
           </div>
         </div>
       </aside>
 
       <main className="main">
-        <Navbar page={page} user={user} onNotice={setNotice} />
+        <Navbar page={page} user={user} onProfile={() => setShowProfile(true)} />
         <div className="content">
           <div className="page-heading">
             <div><span className="eyebrow">YOUR SUPPORT CENTER</span><h1>{page === "Overview" ? `Good to see you, ${user.name.split(" ")[0]}` : user.role === "admin" ? "All support tickets" : "My support tickets"}</h1><p>{page === "Overview" ? "Here’s what’s happening with your support requests today." : "Manage requests and keep every conversation moving."}</p></div>
@@ -189,7 +250,7 @@ export default function App() {
             <div className="table-tools"><div className="search-box"><Search size={16} /><input aria-label="Search tickets" placeholder="Search tickets…" value={search} onChange={e => setSearch(e.target.value)} /></div><select aria-label="Filter tickets by priority" value={priority} onChange={e => setPriority(e.target.value)}><option value="All">All priorities</option>{PRIORITIES.map(p => <option key={p}>{p}</option>)}</select><select aria-label="Filter tickets by status" value={filter} onChange={e => setFilter(e.target.value)}><option>All</option>{STATUSES.map(s => <option key={s}>{s}</option>)}</select></div>
             <div className="table-wrap"><table><thead><tr><th>REQUEST</th><th>REQUESTER</th><th>PRIORITY</th><th>STATUS</th><th>CREATED</th>{user.role === "admin" && <th>UPDATE STATUS</th>}</tr></thead>
               <tbody>
-                {(page === "Overview" ? filtered.slice(0, 6) : filtered).map(ticket => (
+                {loadingTickets ? <tr><td colSpan={user.role === "admin" ? 6 : 5}><div className="empty" role="status">Loading tickets…</div></td></tr> : (page === "Overview" ? filtered.slice(0, 6) : filtered).map(ticket => (
                   <tr key={ticket.id}>
                     <td><button className="ticket-link" onClick={() => setSelectedTicket(ticket)}><span className="ticket-title">{ticket.title}</span><ArrowUpRight size={12} /></button><small className="ticket-id">#{ticket.id.slice(0, 8)} · {ticket.category}</small></td>
                     <td><div className="requester"><span>{ticket.requester.slice(0, 1).toUpperCase()}</span>{ticket.requester}</div></td>
@@ -199,7 +260,7 @@ export default function App() {
                     {user.role === "admin" && <td><select className="status-select" aria-label={`Update status for ${ticket.title}`} value={ticket.status} onChange={e => updateTicket(ticket.id, { status: e.target.value })}>{STATUSES.map(s => <option key={s}>{s}</option>)}</select></td>}
                   </tr>
                 ))}
-                {filtered.length === 0 && <tr><td colSpan={user.role === "admin" ? 6 : 5}><div className="empty"><div className="empty-icon"><Ticket size={22} /></div><strong>No tickets found</strong><p>Try another search or create a new support ticket.</p><button className="text-button" onClick={() => setShowCreate(true)}>Create your first ticket</button></div></td></tr>}
+                {!loadingTickets && filtered.length === 0 && <tr><td colSpan={user.role === "admin" ? 6 : 5}><div className="empty"><div className="empty-icon"><Ticket size={22} /></div><strong>No tickets found</strong><p>Try another search or create a new support ticket.</p><button className="text-button" onClick={() => setShowCreate(true)}>Create a ticket</button></div></td></tr>}
               </tbody>
             </table></div>
             <div className="table-footer"><span>Showing {Math.min(page === "Overview" ? 6 : filtered.length, filtered.length)} of {filtered.length} tickets</span></div>

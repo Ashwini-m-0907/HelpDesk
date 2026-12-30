@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
 import { readStore, writeStore, withLock } from "../utils/store.js";
 import { authenticate } from "../middleware/auth.js";
+import { requireJsonBody } from "../middleware/require-json-body.js";
 
 const router = Router();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -17,7 +18,7 @@ function createToken(user) {
   );
 }
 
-router.post("/register", async (req, res, next) => {
+router.post("/register", requireJsonBody, async (req, res, next) => {
   try {
     await withLock(async () => {
     const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
@@ -42,7 +43,7 @@ router.post("/register", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-router.post("/login", async (req, res, next) => {
+router.post("/login", requireJsonBody, async (req, res, next) => {
   try {
     const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
     const password = typeof req.body.password === "string" ? req.body.password : "";

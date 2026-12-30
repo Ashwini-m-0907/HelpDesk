@@ -1,0 +1,20 @@
+@media (max-width: 760px) {
+  .sidebar nav[aria-label="Main navigation"] {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    margin: 12px 0 0;
+  }
+
+  .sidebar nav[aria-label="Main navigation"] button {
+    flex: 1;
+    justify-content: center;
+    height: 38px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .sidebar nav[aria-label="Preferences"] {
+    display: none;
+  }
+}

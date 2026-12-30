@@ -2,7 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
-import { readStore, writeStore } from "../utils/store.js";
+import { readStore, writeStore, withLock } from "../utils/store.js";
 import { authenticate } from "../middleware/auth.js";
 
 const router = Router();
@@ -19,6 +19,7 @@ function createToken(user) {
 
 router.post("/register", async (req, res, next) => {
   try {
+    await withLock(async () => {
     const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
     const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
     const password = typeof req.body.password === "string" ? req.body.password : "";
@@ -37,6 +38,7 @@ router.post("/register", async (req, res, next) => {
     users.push(user);
     await writeStore("users.json", users);
     return res.status(201).json({ token: createToken(user), user: publicUser(user) });
+    });
   } catch (error) { return next(error); }
 });
 

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { authenticate, adminOnly } from "../middleware/auth.js";
-import { readStore, writeStore } from "../utils/store.js";
+import { readStore, writeStore, withLock } from "../utils/store.js";
 
 const router = Router();
 const STATUSES = ["Open", "In Progress", "Resolved", "Closed"];
@@ -33,6 +33,7 @@ router.get("/", async (req, res, next) => {
 
 router.post("/", async (req, res, next) => {
   try {
+    await withLock(async () => {
     const { title, description, category, priority } = req.body;
     if (typeof title !== "string" || title.trim().length < 4 || title.trim().length > 100) {
       return res.status(400).json({ message: "Ticket title must be between 4 and 100 characters." });
@@ -53,6 +54,7 @@ router.post("/", async (req, res, next) => {
     tickets.push(ticket);
     await writeStore("tickets.json", tickets);
     return res.status(201).json(ticket);
+    });
   } catch (error) { return next(error); }
 });
 

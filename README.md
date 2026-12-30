@@ -80,13 +80,8 @@ npm run build
 For safety, public registration always creates a normal user. To promote your own local account:
 
 1. Register through the app.
-2. Stop the backend with `Ctrl+C`.
-3. Open `backend/data/users.json`.
-4. Find your account by email and change only its `role` value from `user` to `admin`.
-5. Save the file and restart the backend with `npm run dev`.
-6. Sign out of the frontend and sign in again so a new administrator token is issued.
-
-Do not expose this manual file-based role promotion process in a deployed application.
+2. In the `backend` folder run `npm run make-admin -- you@example.com`.
+3. Sign out and sign in again.
 
 ## API overview
 

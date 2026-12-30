@@ -6,16 +6,12 @@ import {
 } from "lucide-react";
 import { request } from "./api";
 import Navbar from "./Navbar";
+import { STATUSES, PRIORITIES, dateLabel, statusClass } from "./constants";
 
 const initialUser = () => {
   try { return JSON.parse(localStorage.getItem("helpdesk_user")); }
   catch { return null; }
 };
-const dateLabel = value => new Date(value).toLocaleDateString(undefined, {
-  month: "short", day: "numeric", year: "numeric",
-});
-const statusClass = value => value.toLowerCase().replaceAll(" ", "-");
-
 export default function App() {
   const [user, setUser] = useState(initialUser);
   const [tickets, setTickets] = useState([]);
@@ -162,7 +158,7 @@ export default function App() {
 
           <section className="ticket-panel">
             <div className="panel-heading"><div><h2>{page === "Overview" ? "Recent tickets" : "Ticket queue"}</h2><p>Track and manage your support requests.</p></div><button className="outline-button" onClick={() => { setPage("All tickets"); setFilter("All"); }}><Filter size={15} /> View all</button></div>
-            <div className="table-tools"><div className="search-box"><Search size={16} /><input aria-label="Search tickets" placeholder="Search tickets…" value={search} onChange={e => setSearch(e.target.value)} /></div><select aria-label="Filter tickets by status" value={filter} onChange={e => setFilter(e.target.value)}><option>All</option><option>Open</option><option>In Progress</option><option>Resolved</option><option>Closed</option></select></div>
+            <div className="table-tools"><div className="search-box"><Search size={16} /><input aria-label="Search tickets" placeholder="Search tickets…" value={search} onChange={e => setSearch(e.target.value)} /></div><select aria-label="Filter tickets by status" value={filter} onChange={e => setFilter(e.target.value)}><option>All</option>{STATUSES.map(s => <option key={s}>{s}</option>)}</select></div>
             <div className="table-wrap"><table><thead><tr><th>REQUEST</th><th>REQUESTER</th><th>PRIORITY</th><th>STATUS</th><th>CREATED</th>{user.role === "admin" && <th>UPDATE STATUS</th>}</tr></thead>
               <tbody>
                 {(page === "Overview" ? filtered.slice(0, 6) : filtered).map(ticket => (
@@ -172,7 +168,7 @@ export default function App() {
                     <td><span className={`priority ${ticket.priority.toLowerCase()}`}><i />{ticket.priority}</span></td>
                     <td><span className={`status ${statusClass(ticket.status)}`}>{ticket.status}</span></td>
                     <td className="date-cell">{dateLabel(ticket.createdAt)}</td>
-                    {user.role === "admin" && <td><select className="status-select" aria-label={`Update status for ${ticket.title}`} value={ticket.status} onChange={e => updateTicket(ticket.id, { status: e.target.value })}><option>Open</option><option>In Progress</option><option>Resolved</option><option>Closed</option></select></td>}
+                    {user.role === "admin" && <td><select className="status-select" aria-label={`Update status for ${ticket.title}`} value={ticket.status} onChange={e => updateTicket(ticket.id, { status: e.target.value })}>{STATUSES.map(s => <option key={s}>{s}</option>)}</select></td>}
                   </tr>
                 ))}
                 {filtered.length === 0 && <tr><td colSpan={user.role === "admin" ? 6 : 5}><div className="empty"><div className="empty-icon"><Ticket size={22} /></div><strong>No tickets found</strong><p>Try another search or create a new support ticket.</p><button className="text-button" onClick={() => setShowCreate(true)}>Create your first ticket</button></div></td></tr>}
@@ -205,7 +201,7 @@ function TicketDetails({ ticket, onClose, isAdmin, onUpdate }) {
     <h3>Description</h3><p className="detail-description">{ticket.description}</p>
     <div className="detail-meta"><div><span>Requester</span><strong>{ticket.requester}</strong></div><div><span>Assigned to</span><strong>{ticket.assignedTo || "Unassigned"}</strong></div><div><span>Last updated</span><strong>{dateLabel(ticket.updatedAt || ticket.createdAt)}</strong></div></div>
     {isAdmin && <div className="admin-controls"><label>Update priority<select value={ticket.priority} onChange={e => onUpdate(ticket.id, { priority: e.target.value })}><option>Low</option><option>Medium</option><option>High</option></select></label><label>Assign to<input defaultValue={ticket.assignedTo || ""} placeholder="Team member name" onBlur={e => { if (e.target.value !== (ticket.assignedTo || "")) onUpdate(ticket.id, { assignedTo: e.target.value.trim() }); }} /></label></div>}
-    <div className="modal-actions"><button className="outline-button" onClick={onClose}>Close</button>{isAdmin && <select className="status-select detail-status" aria-label="Update ticket status" value={ticket.status} onChange={e => onUpdate(ticket.id, { status: e.target.value })}><option>Open</option><option>In Progress</option><option>Resolved</option><option>Closed</option></select>}</div>
+    <div className="modal-actions"><button className="outline-button" onClick={onClose}>Close</button>{isAdmin && <select className="status-select detail-status" aria-label="Update ticket status" value={ticket.status} onChange={e => onUpdate(ticket.id, { status: e.target.value })}>{STATUSES.map(s => <option key={s}>{s}</option>)}</select>}</div>
   </section></div>;
 }
 

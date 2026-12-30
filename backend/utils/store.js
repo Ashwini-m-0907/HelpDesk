@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.join(here, "..", "data");
+const dataDir = process.env.DATA_DIR || path.join(here, "..", "data");
 const allowedFiles = new Set(["users.json", "tickets.json"]);
 
 function resolveDataFile(name) {
@@ -31,4 +31,13 @@ export async function writeStore(name, value) {
   const temporaryFile = `${file}.${process.pid}.tmp`;
   await fs.writeFile(temporaryFile, `${JSON.stringify(value, null, 2)}\n`, "utf8");
   await fs.rename(temporaryFile, file);
+}
+
+let queue = Promise.resolve();
+
+// Run read-modify-write operations one at a time so saves never overwrite each other.
+export function withLock(task) {
+  const result = queue.then(task);
+  queue = result.catch(() => {});
+  return result;
 }

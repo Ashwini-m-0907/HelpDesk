@@ -96,6 +96,7 @@ All routes are prefixed with `/api`.
 | GET | `/tickets` | Authenticated | List visible tickets; optional `status`, `priority`, `search` filters |
 | POST | `/tickets` | Authenticated | Create a ticket |
 | GET | `/tickets/:id` | Owner or admin | Get ticket details |
+| POST | `/tickets/:id/comments` | Owner or admin | Add a comment |
 | PATCH | `/tickets/:id` | Admin | Update status, priority, or assignee |
 | DELETE | `/tickets/:id` | Admin | Delete a ticket |
 
@@ -109,6 +110,10 @@ Application data is stored in:
 - `backend/data/tickets.json`
 
 Both files start empty. Back up these files before resetting or replacing project data. JSON-file storage is suitable for a local demo, not concurrent production workloads.
+
+## Tests
+
+Run `npm test` from the project root.
 
 ## Project structure
 

@@ -70,6 +70,7 @@ router.get("/:id", async (req, res, next) => {
 
 router.patch("/:id", adminOnly, async (req, res, next) => {
   try {
+    await withLock(async () => {
     const tickets = await readStore("tickets.json");
     const index = tickets.findIndex(ticket => ticket.id === req.params.id);
     if (index < 0) return res.status(404).json({ message: "Ticket not found." });
@@ -88,16 +89,19 @@ router.patch("/:id", adminOnly, async (req, res, next) => {
     };
     await writeStore("tickets.json", tickets);
     return res.json(tickets[index]);
+    });
   } catch (error) { return next(error); }
 });
 
 router.delete("/:id", adminOnly, async (req, res, next) => {
   try {
+    await withLock(async () => {
     const tickets = await readStore("tickets.json");
     const remaining = tickets.filter(ticket => ticket.id !== req.params.id);
     if (remaining.length === tickets.length) return res.status(404).json({ message: "Ticket not found." });
     await writeStore("tickets.json", remaining);
     return res.status(204).end();
+    });
   } catch (error) { return next(error); }
 });
 

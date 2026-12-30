@@ -22,3 +22,5 @@
 .admin-controls label{margin:0}
 .detail-status{height:36px}
 @media(max-width:520px){.detail-meta{grid-template-columns:1fr}.admin-controls{grid-template-columns:1fr}.detail-modal{max-height:90vh;overflow:auto}.top-actions{gap:8px}.breadcrumb{font-size:11px}}
+
+.detail-modal{max-height:90vh;overflow-y:auto}.comment{border:1px solid var(--line);border-radius:9px;padding:10px;margin-bottom:8px;font-size:13px}.comment small{margin-left:8px;color:var(--muted)}.comment p{margin:6px 0 0;overflow-wrap:anywhere}.comments form{display:flex;gap:8px;margin-bottom:16px}.comments input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px}.danger{color:#c93c4b}

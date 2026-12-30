@@ -68,6 +68,24 @@ router.get("/:id", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+router.post("/:id/comments", async (req, res, next) => {
+  try {
+    const text = typeof req.body.text === "string" ? req.body.text.trim() : "";
+    if (!text || text.length > 500) return res.status(400).json({ message: "Comment must be between 1 and 500 characters." });
+    await withLock(async () => {
+      const tickets = await readStore("tickets.json");
+      const ticket = tickets.find(item => item.id === req.params.id);
+      if (!ticket) return res.status(404).json({ message: "Ticket not found." });
+      if (!canView(ticket, req.user)) return res.status(403).json({ message: "You cannot view this ticket." });
+      const now = new Date().toISOString();
+      ticket.comments = [...(ticket.comments || []), { id: randomUUID(), author: req.user.name, role: req.user.role, text, createdAt: now }];
+      ticket.updatedAt = now;
+      await writeStore("tickets.json", tickets);
+      return res.status(201).json(ticket);
+    });
+  } catch (error) { return next(error); }
+});
+
 router.patch("/:id", adminOnly, async (req, res, next) => {
   try {
     await withLock(async () => {

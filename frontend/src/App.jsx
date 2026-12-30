@@ -84,6 +84,15 @@ export default function App() {
     } catch (e) { setError(e.message); }
   }
 
+  async function addComment(id, text) {
+    try {
+      const updated = await request(`/tickets/${id}/comments`, { method: "POST", body: JSON.stringify({ text }) });
+      setTickets(current => current.map(ticket => ticket.id === id ? updated : ticket));
+      setSelectedTicket(updated);
+      return true;
+    } catch (e) { setError(e.message); setNotice(e.message); return false; }
+  }
+
   const stats = useMemo(() => ({
     total: tickets.length,
     open: tickets.filter(t => t.status === "Open").length,
@@ -198,7 +207,7 @@ export default function App() {
         {error && <div className="alert" role="alert">{error}</div>}<div className="modal-actions"><button type="button" className="outline-button" onClick={() => setShowCreate(false)}>Cancel</button><button className="primary" disabled={busy}>{busy ? "Submitting…" : "Submit ticket"}</button></div>
       </form></div>}
 
-      {selectedTicket && <TicketDetails ticket={selectedTicket} onClose={() => setSelectedTicket(null)} isAdmin={user.role === "admin"} onUpdate={updateTicket} />}
+      {selectedTicket && <TicketDetails ticket={selectedTicket} onClose={() => setSelectedTicket(null)} isAdmin={user.role === "admin"} onUpdate={updateTicket} onComment={addComment} />}
       {showProfile && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setShowProfile(false); }}><section className="modal profile-modal"><div className="modal-head"><div><span className="eyebrow">ACCOUNT</span><h2>Profile details</h2><p>Your HelpDesk account information.</p></div><button className="icon-button" aria-label="Close" onClick={() => setShowProfile(false)}><X /></button></div><div className="profile-detail-avatar"><UserRound size={25} /></div><div className="profile-detail"><span>Name</span><strong>{user.name}</strong></div><div className="profile-detail"><span>Email</span><strong>{user.email}</strong></div><div className="profile-detail"><span>Role</span><strong>{user.role === "admin" ? "Administrator" : "Team member"}</strong></div><button className="primary full" onClick={() => setShowProfile(false)}>Close</button></section></div>}
     </div>
   );

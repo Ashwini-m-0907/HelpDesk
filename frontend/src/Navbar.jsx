@@ -1,6 +1,6 @@
-import { Bell, Clock3 } from "lucide-react";
+import { Clock3 } from "lucide-react";
 
-export default function Navbar({ page, user, onNotice }) {
+export default function Navbar({ page, user, onProfile }) {
   const today = new Date().toLocaleDateString(undefined, {
     weekday: "short",
     month: "short",
@@ -15,17 +15,14 @@ export default function Navbar({ page, user, onNotice }) {
       <div className="top-actions">
         <div className="date-chip"><Clock3 size={15} />{today}</div>
         <button
-          className="icon-button notification"
+          className="top-avatar"
           type="button"
-          aria-label="View notifications"
-          title="Notifications"
-          onClick={() => onNotice("You're all caught up.")}
+          title="View profile"
+          aria-label={`View profile for ${user.name}`}
+          onClick={onProfile}
         >
-          <Bell size={18} /><i />
-        </button>
-        <div className="top-avatar" title={user.name} aria-label={`Logged in as ${user.name}`}>
           {user.name.slice(0, 1).toUpperCase()}
-        </div>
+        </button>
       </div>
     </header>
   );

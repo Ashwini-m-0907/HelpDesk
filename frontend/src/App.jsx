@@ -202,7 +202,7 @@ export default function App() {
                 {filtered.length === 0 && <tr><td colSpan={user.role === "admin" ? 6 : 5}><div className="empty"><div className="empty-icon"><Ticket size={22} /></div><strong>No tickets found</strong><p>Try another search or create a new support ticket.</p><button className="text-button" onClick={() => setShowCreate(true)}>Create your first ticket</button></div></td></tr>}
               </tbody>
             </table></div>
-            <div className="table-footer"><span>Showing {Math.min(page === "Overview" ? 6 : filtered.length, filtered.length)} of {filtered.length} tickets</span><span>Updated just now <span className="live-dot" /></span></div>
+            <div className="table-footer"><span>Showing {Math.min(page === "Overview" ? 6 : filtered.length, filtered.length)} of {filtered.length} tickets</span></div>
           </section>
           <footer className="footer">© 2026 HelpDesk Workspace <span>Made for better support experiences.</span></footer>
         </div>

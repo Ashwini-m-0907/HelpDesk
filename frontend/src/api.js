@@ -17,6 +17,7 @@ export async function request(path, options = {}) {
     if (response.status === 401) {
       localStorage.removeItem("helpdesk_token");
       localStorage.removeItem("helpdesk_user");
+      if (token) window.dispatchEvent(new Event("helpdesk:logout"));
     }
     throw new Error(data.message || `Request failed (${response.status}).`);
   }

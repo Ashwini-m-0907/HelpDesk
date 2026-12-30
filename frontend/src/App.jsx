@@ -40,10 +40,16 @@ export default function App() {
     if (user) loadTickets().catch(e => setError(e.message));
   }, [user?.id]);
 
+  useEffect(() => {
+    const expire = () => { signOut(); setError("Session expired. Please sign in again."); };
+    window.addEventListener("helpdesk:logout", expire);
+    return () => window.removeEventListener("helpdesk:logout", expire);
+  }, []);
+
   function signOut() {
     localStorage.removeItem("helpdesk_token");
     localStorage.removeItem("helpdesk_user");
-    setUser(null); setTickets([]); setPage("Overview"); setNotice("");
+    setUser(null); setTickets([]); setSelectedTicket(null); setShowCreate(false); setShowProfile(false); setPage("Overview"); setNotice("");
   }
 
   async function submitAuth(event) {

@@ -26,6 +26,7 @@ export default function App() {
   const [showProfile, setShowProfile] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+  const [priority, setPriority] = useState("All");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -86,7 +87,8 @@ export default function App() {
 
   const filtered = tickets.filter(ticket => {
     const haystack = `${ticket.title} ${ticket.requester} ${ticket.category} ${ticket.id}`.toLowerCase();
-    return haystack.includes(search.toLowerCase()) && (filter === "All" || ticket.status === filter);
+    return haystack.includes(search.toLowerCase()) && (filter === "All" || ticket.status === filter)
+      && (priority === "All" || ticket.priority === priority);
   });
 
   if (!user) return (
@@ -159,8 +161,8 @@ export default function App() {
           </section>
 
           <section className="ticket-panel">
-            <div className="panel-heading"><div><h2>{page === "Overview" ? "Recent tickets" : "Ticket queue"}</h2><p>Track and manage your support requests.</p></div><button className="outline-button" onClick={() => { setPage("All tickets"); setFilter("All"); }}><Filter size={15} /> View all</button></div>
-            <div className="table-tools"><div className="search-box"><Search size={16} /><input aria-label="Search tickets" placeholder="Search tickets…" value={search} onChange={e => setSearch(e.target.value)} /></div><select aria-label="Filter tickets by status" value={filter} onChange={e => setFilter(e.target.value)}><option>All</option>{STATUSES.map(s => <option key={s}>{s}</option>)}</select></div>
+            <div className="panel-heading"><div><h2>{page === "Overview" ? "Recent tickets" : "Ticket queue"}</h2><p>Track and manage your support requests.</p></div><button className="outline-button" onClick={() => { setPage("All tickets"); setFilter("All"); setPriority("All"); setSearch(""); }}><Filter size={15} /> View all</button></div>
+            <div className="table-tools"><div className="search-box"><Search size={16} /><input aria-label="Search tickets" placeholder="Search tickets…" value={search} onChange={e => setSearch(e.target.value)} /></div><select aria-label="Filter tickets by priority" value={priority} onChange={e => setPriority(e.target.value)}><option value="All">All priorities</option>{PRIORITIES.map(p => <option key={p}>{p}</option>)}</select><select aria-label="Filter tickets by status" value={filter} onChange={e => setFilter(e.target.value)}><option>All</option>{STATUSES.map(s => <option key={s}>{s}</option>)}</select></div>
             <div className="table-wrap"><table><thead><tr><th>REQUEST</th><th>REQUESTER</th><th>PRIORITY</th><th>STATUS</th><th>CREATED</th>{user.role === "admin" && <th>UPDATE STATUS</th>}</tr></thead>
               <tbody>
                 {(page === "Overview" ? filtered.slice(0, 6) : filtered).map(ticket => (

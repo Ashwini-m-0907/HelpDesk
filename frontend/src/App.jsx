@@ -7,6 +7,7 @@ import {
 import { request } from "./api";
 import Navbar from "./Navbar";
 import { STATUSES, PRIORITIES, dateLabel, statusClass } from "./constants";
+import Stat from "./components/Stat";
 
 const initialUser = () => {
   try { return JSON.parse(localStorage.getItem("helpdesk_user")); }
@@ -203,8 +204,4 @@ function TicketDetails({ ticket, onClose, isAdmin, onUpdate }) {
     {isAdmin && <div className="admin-controls"><label>Update priority<select value={ticket.priority} onChange={e => onUpdate(ticket.id, { priority: e.target.value })}><option>Low</option><option>Medium</option><option>High</option></select></label><label>Assign to<input defaultValue={ticket.assignedTo || ""} placeholder="Team member name" onBlur={e => { if (e.target.value !== (ticket.assignedTo || "")) onUpdate(ticket.id, { assignedTo: e.target.value.trim() }); }} /></label></div>}
     <div className="modal-actions"><button className="outline-button" onClick={onClose}>Close</button>{isAdmin && <select className="status-select detail-status" aria-label="Update ticket status" value={ticket.status} onChange={e => onUpdate(ticket.id, { status: e.target.value })}>{STATUSES.map(s => <option key={s}>{s}</option>)}</select>}</div>
   </section></div>;
-}
-
-function Stat({ icon, label, value, note, tone }) {
-  return <div className="stat-card"><div className={`stat-icon ${tone}`}>{icon}</div><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div>;
 }

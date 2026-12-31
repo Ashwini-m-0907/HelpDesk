@@ -147,7 +147,7 @@ HelpDesk/
 ## Troubleshooting
 
 - **Backend says `JWT_SECRET` is missing/too short:** create `backend/.env` from `.env.example` and set a secret of 32+ characters.
-- **Frontend cannot connect:** ensure the backend is running on port 5000 and `CLIENT_URL` matches the frontend origin.
+- **Frontend cannot connect:** ensure the backend is running on port 5000. The backend allows the default Vite origins `http://localhost:5173` and `http://localhost:5174`; set `CLIENT_URL` to your frontend origin if using a different one.
 - **Port already in use:** change `PORT` in `backend/.env` or stop the other process.
 - **Admin controls are not visible:** promote the account in `users.json`, restart the backend, then sign out and sign in again.
 

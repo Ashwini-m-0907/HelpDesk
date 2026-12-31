@@ -10,9 +10,12 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 }
 
 export const app = express();
-const allowedOrigin = process.env.CLIENT_URL || "http://localhost:5173";
+const allowedOrigins = [process.env.CLIENT_URL || "http://localhost:5173"];
+if (allowedOrigins.includes("http://localhost:5173")) {
+  allowedOrigins.push("http://localhost:5174");
+}
 app.disable("x-powered-by");
-app.use(cors({ origin: allowedOrigin }));
+app.use(cors({ origin: allowedOrigins }));
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
